@@ -12,12 +12,15 @@ from pathlib import Path
 
 from ..device import host, target
 from ..report import discord, result
+from ..report.card import GREY, run_card
 from ..report.digest import digest
 
 
 class Routine:
-    def __init__(self, here, package, name=None):
+    def __init__(self, here, package, name=None, color=GREY):
+        """name, color: how the game's cards look on Discord."""
         self.here, self.package, self.name = Path(here), package, name or Path(here).name
+        self.color = color
 
     def log(self, text):
         line = f"{datetime.now():%m-%d %H:%M} {text}"
@@ -66,10 +69,11 @@ class Routine:
 
     def report(self, run):
         """Log the run's digest and post it to Discord when that is set up."""
-        text = digest(self.name, result.load(self.here, run)) or f"**{self.name}**\nNeeds a look: the run did nothing, see routine.log"
+        rows = result.load(self.here, run)
+        text = digest(self.name, rows) or f"**{self.name}**\nNeeds a look: the run did nothing, see routine.log"
         for l in text.split("\n")[1:]:
             self.log(f"digest: {l}")
-        self.log(f"discord: {discord.send(text)}")
+        self.log(f"discord: {discord.send(run_card(self.name, rows, self.color))}")
 
     def main(self, play):
         """play(args) does the game's part, with the device ready and the shared lock held."""
