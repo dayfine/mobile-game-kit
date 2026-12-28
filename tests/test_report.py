@@ -6,7 +6,7 @@ import urllib.request
 import pytest
 
 from gamekit.report import discord
-from gamekit.report.card import card, run_card
+from gamekit.report.card import card, pictures, run_card
 from gamekit.report.digest import digest
 from gamekit.report.result import RUN, Result, load, record, status
 from gamekit.settings import Settings
@@ -37,7 +37,26 @@ def test_digest(tmp_path, monkeypatch):
     c = run_card("Game", load(tmp_path, "one"), 0xFF0000)
     assert (c["title"], c["color"], c["footer"]["text"]) == ("Game", 0xFF0000, "2 of 3 tasks done in 1 min")
     assert [f["name"] for f in c["fields"]] == ["Rare pulls", "Needs a look", "Balances"] and c["fields"][2]["value"] == "gems 5 → 30"
+    assert run_card("Game", load(tmp_path, "one"), pulls={"gems": (7, "pulls")})["fields"][2]["value"] == "gems 5 → 30 = 4 pulls"
     assert run_card("Game", [])["fields"][0]["name"] == "Needs a look"
+
+
+def test_pictures(tmp_path):
+    cv2, np = pytest.importorskip("cv2"), pytest.importorskip("numpy")
+    cv2.imwrite(str(tmp_path / "A.jpg"), np.full((30, 20, 3), 200, np.uint8))
+    rows = [{"facts": {"rare": [{"name": "A"}, {"name": "gone"}], "new": [{"name": "A"}, {"name": "unknown"}]}}]
+    find = {"A": tmp_path / "A.jpg", "gone": tmp_path / "gone.jpg"}.get
+    [jpg] = pictures(rows, find)
+    assert cv2.imdecode(np.frombuffer(jpg, np.uint8), 1).shape == (280, 200, 3)
+    assert pictures(rows, lambda name: None) == [] and pictures([], find) == []
+
+    sent = []
+    assert discord.send(card("Game", []), "https://example.test/x", lambda q, timeout: sent.append(q), [jpg, b"two"]) == "sent"
+    mark = sent[0].get_header("Content-type").split("boundary=")[1].encode()
+    head, first, second, end = sent[0].data.split(b"--" + mark)[1:]
+    embeds = json.loads(head.split(b"\r\n\r\n")[1])["embeds"]
+    assert [e["image"]["url"] for e in embeds] == ["attachment://0.jpg", "attachment://1.jpg"] and embeds[0]["title"] == "Game"
+    assert first.endswith(b"\r\n\r\n" + jpg + b"\r\n") and b'filename="1.jpg"' in second and end == b"--\r\n"
 
 
 def test_card_fits_discord():

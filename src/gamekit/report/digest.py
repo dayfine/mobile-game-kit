@@ -16,10 +16,14 @@ def last_tries(rows):
     return list({r["task"]: r for r in rows}.values())  # a task tried twice counts as its last try
 
 
-def totals(rows):
-    """("2 of 3 tasks done in 1 min", ["gems 5 → 30", "gold 7"])"""
+def totals(rows, pulls=None):
+    """("2 of 3 tasks done in 1 min", ["gems 5 → 30", "gold 7"]); pulls as in card.py adds "= 2 pulls" to a balance."""
     held = [h for r in rows for h in (r.get("before"), r["holdings"]) if h]
     change = [f"{k} {held[0].get(k)} → {v}" if held[0].get(k) != v else f"{k} {v}" for k, v in held[-1].items() if v is not None] if held else []
+    for i, (k, v) in enumerate((k, v) for k, v in (held[-1].items() if held else ()) if v is not None):
+        if k in (pulls or {}):
+            cost, word = pulls[k]
+            change[i] += f" = {v // cost} {word}"
     last = last_tries(rows)
     return f"{sum(r['state'] == 'done' for r in last)} of {len(last)} tasks done in {sum(r['seconds'] for r in rows) / 60:.0f} min", change
 
