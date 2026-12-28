@@ -7,6 +7,13 @@ license = "MIT"
 requires-python = ">=3.11"
 dependencies = []
 
+[project.optional-dependencies]
+emulator = [
+  "numpy",
+  "opencv-python-headless",
+  "pyobjc-framework-Vision; sys_platform == 'darwin'",
+]
+
 [dependency-groups]
 dev = ["pytest"]
 

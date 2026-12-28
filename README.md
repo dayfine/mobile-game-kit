@@ -31,3 +31,19 @@ print(discord.send(digest("Coin Farm", load(".", "by-hand"))))
 
 Discord is off until the webhook address is the first line of `~/.config/gamekit/discord-webhook`. It is a secret: keep
 it out of the repository. Reports need only Python's standard library.
+
+## Emulator and screen
+
+These need the `emulator` extra (`mobile-game-kit[emulator]`) and macOS.
+
+| Module | What it does |
+| --- | --- |
+| `device.adb` | screenshots, taps and swipes, starting and stopping a game |
+| `device.mumu` | starting and stopping the emulator |
+| `device.host` | is this a good moment to run (Mac idle, load, memory), and one bot at a time |
+| `screen.ocr` | the text on screen with its positions, through Apple's Vision |
+| `screen.cues` | a dimmed page, the button a tutorial highlights, shapes of a colour |
+| `screen.dots` | red dots and N tags that say something is new |
+
+What differs between computers, such as the number of the emulator instance, goes in `~/.config/gamekit/config.toml`; see
+[settings.py](src/gamekit/settings.py). `python -m gamekit.device.host` says whether a bot may run now.
