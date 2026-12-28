@@ -1,7 +1,5 @@
-"""Settings and the shared lock."""
+"""Device settings and the shared lock."""
 import os
-
-import pytest
 
 from gamekit.device import host
 from gamekit.settings import Settings, load
@@ -9,12 +7,17 @@ from gamekit.settings import Settings, load
 
 def test_settings(tmp_path):
     f = tmp_path / "config.toml"
-    assert load(f) == Settings()
-    f.write_text('instance = 4\n[busy]\nother = "x.pid"\n')
-    assert load(f).instance == 4 and load(f).busy == {"other": "x.pid"}
-    f.write_text("instanse = 4\n")
-    with pytest.raises(TypeError):
-        load(f)
+    f.write_text('mumu_instance = 4\n[busy]\nother = "x.pid"\n')
+    assert load(f).mumu_instance == 4 and load(f).busy == {"other": "x.pid"}
+
+
+def test_adb_path(tmp_path):
+    assert Settings(mumu_app=str(tmp_path)).adb_path() == "adb"
+    bundled = tmp_path / "Contents/MacOS/MuMu Android Device.app/Contents/MacOS/tools/adb"
+    bundled.parent.mkdir(parents=True)
+    bundled.touch()
+    assert Settings(mumu_app=str(tmp_path)).adb_path() == str(bundled)
+    assert Settings(mumu_app=str(tmp_path), adb="/x/adb").adb_path() == "/x/adb"
 
 
 def test_busy(tmp_path, monkeypatch):

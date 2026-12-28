@@ -1,4 +1,4 @@
-"""The unattended run every game shares: wait for a good moment, start the emulator, play, always close again.
+"""The unattended run every game shares: wait for a good moment, get the device ready, play, always close again.
 
 A game's own script makes one Routine and calls main(play); launchd or cron starts that script.
 """
@@ -10,8 +10,7 @@ import threading
 from datetime import datetime
 from pathlib import Path
 
-from ..device import host, mumu
-from ..device.adb import Device
+from ..device import host, target
 from ..report import discord, result
 from ..report.digest import digest
 
@@ -57,13 +56,13 @@ class Routine:
         return not any(l.startswith("STOP") for l in lines)
 
     def close_game(self, started):
-        """Always close the game; close the emulator too unless it was already open."""
+        """Always close the game; stop the device too if this run started it."""
         try:
-            Device(self.package).stop()
+            target.device(self.package).stop()
         except Exception as e:
             self.log(f"could not close the game ({type(e).__name__}: {e})")
         if started:
-            mumu.stop_emulator()
+            target.TARGET.stop()
 
     def report(self, run):
         """Log the run's digest and post it to Discord when that is set up."""
@@ -73,7 +72,7 @@ class Routine:
         self.log(f"discord: {discord.send(text)}")
 
     def main(self, play):
-        """play(args) does the game's part, with the emulator open and the shared lock held."""
+        """play(args) does the game's part, with the device ready and the shared lock held."""
         ap = argparse.ArgumentParser()
         ap.add_argument("--now", action="store_true", help="do not wait for a good moment")
         ap.add_argument("--all", action="store_true", help="every task, also those already done today")
@@ -87,10 +86,10 @@ class Routine:
         started, run = False, f"{datetime.now():%Y%m%d-%H%M%S}"
         os.environ[result.RUN] = run  # every step's tasks are recorded under it
         try:
-            started = mumu.start_emulator()
+            started = target.TARGET.start()
             play(a)
         except Exception as e:
-            self.log(f"stopped: emulator or game not reachable ({type(e).__name__}: {e})")
+            self.log(f"stopped: device or game not reachable ({type(e).__name__}: {e})")
         finally:
             self.close_game(started)
             self.report(run)

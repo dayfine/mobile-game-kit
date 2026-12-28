@@ -2,7 +2,7 @@
 import re
 from pathlib import Path
 
-from gamekit.device.adb import Device
+from gamekit.device import target
 from gamekit.play.bot import Bot as Base
 
 PACKAGE = "com.example.coinfarm"
@@ -17,7 +17,7 @@ class Bot(Base):
     PREMIUM_KEYS = ("gems",)
 
     def __init__(self, looking=False, device=None):
-        super().__init__(device or Device(PACKAGE), looking)
+        super().__init__(device or target.device(PACKAGE), looking)
 
     def back(self):
         self.tap(80, 60)

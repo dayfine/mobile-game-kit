@@ -15,7 +15,6 @@ from dataclasses import dataclass, field
 
 import cv2
 
-from ..device.adb import ADB
 from ..screen import cues, ocr
 
 
@@ -46,8 +45,7 @@ class Hand:
     """One finger that can stay down and move. Always lifted at the end, also after an error."""
 
     def __init__(self, device):
-        self.shell = subprocess.Popen([ADB, "-s", device.serial, "shell"], stdin=subprocess.PIPE,
-                                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.shell = device.open_shell()
         self.at = None               # where the finger is, None when lifted
         self.since = 0
 
