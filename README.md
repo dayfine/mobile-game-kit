@@ -47,3 +47,19 @@ These need the `emulator` extra (`mobile-game-kit[emulator]`) and macOS.
 
 What differs between computers, such as the number of the emulator instance, goes in `~/.config/gamekit/config.toml`; see
 [settings.py](src/gamekit/settings.py). `python -m gamekit.device.host` says whether a bot may run now.
+
+## A game
+
+[examples/coin_farm](examples/coin_farm) is a complete bot for a made-up game. A game supplies its words, its way to the
+main screen, its balances and its tasks; the kit does the rest:
+
+- `play.bot`: every tap is checked first. Words such as "Buy" next to a button, or a dialog that spends premium currency,
+  raise `Refused`, and that task is put aside until a person looks at it. If premium currency goes down anyway, the run
+  stops.
+- `run.tasks`: which tasks are due, and what succeeded.
+- `run.routine`: the unattended run: wait for a good moment, start the emulator, play, always close it, post the digest.
+- `run.times`: where the time goes.
+- `play.live`: real-time battles: find targets, steer a crosshair or a joystick.
+- `play.scout` and `play.watch`: record a game's pages, by following routes or by watching a person play.
+
+The guard only knows the words a game gives it and only sees text it can read, so watch a new task's first runs.
