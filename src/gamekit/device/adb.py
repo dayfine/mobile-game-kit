@@ -1,6 +1,4 @@
-"""adb access to a game in a MuMu Player Pro instance: screenshots, taps, foreground app."""
-import os
-import re
+"""adb access to a game on an Android device, whether that is a phone or an emulator: screenshots, taps, foreground app."""
 import struct
 import subprocess
 
@@ -9,31 +7,28 @@ import numpy as np
 
 from ..settings import SETTINGS
 
-ADB = os.environ.get("ADB", f"{SETTINGS.mumu}/Contents/MacOS/MuMu Android Device.app/Contents/MacOS/tools/adb")
-MUMU = f"{SETTINGS.mumu}/Contents/MacOS/mumutool"
-INDEX = str(SETTINGS.instance)
-
-
-def serial():
-    """Where adb finds the instance. MuMu picks another port when the usual one is still taken after a restart."""
-    if "SERIAL" in os.environ:
-        return os.environ["SERIAL"]
-    out = subprocess.run([MUMU, "info", INDEX], capture_output=True, text=True, timeout=60).stdout
-    m = re.search(r'"adb_port"\s*:\s*(\d+)', out)
-    return f"127.0.0.1:{m[1] if m else 26624 + 32 * SETTINGS.instance}"
+ADB = SETTINGS.adb_path()
 
 
 class Device:
-    def __init__(self, package, at=None):
-        self.package, self.serial = package, at or serial()
-        if ":" in self.serial:
-            subprocess.run([ADB, "connect", self.serial], capture_output=True, timeout=15)
+    def __init__(self, package, serial):
+        self.package, self.serial = package, serial
+        if ":" in serial:  # an address: an emulator, or a phone over the network
+            subprocess.run([ADB, "connect", serial], capture_output=True, timeout=15)
 
     def _adb(self, *args):
         r = subprocess.run([ADB, "-s", self.serial, *args], capture_output=True, timeout=20)
         if r.returncode:
             raise RuntimeError(f"adb {args}: {r.stderr.decode(errors='replace').strip()}")
         return r.stdout
+
+    def shell(self, command):
+        return self._adb("shell", command).decode(errors="replace")
+
+    def open_shell(self):
+        """A shell that stays open and takes commands on stdin, for input that must not wait for a new connection."""
+        return subprocess.Popen([ADB, "-s", self.serial, "shell"], stdin=subprocess.PIPE,
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     def screenshot(self):
         """Current frame as a BGR array."""
@@ -52,8 +47,7 @@ class Device:
         self._adb("shell", "input", "swipe", *(str(int(v)) for v in (x1, y1, x2, y2, ms)))
 
     def foreground(self):
-        out = self._adb("shell", "dumpsys activity activities | grep -m1 -E 'mResumedActivity|topResumedActivity'")
-        return out.decode(errors="replace").strip()
+        return self.shell("dumpsys activity activities | grep -m1 -E 'mResumedActivity|topResumedActivity'").strip()
 
     def launch(self):
         """Bring the game to the front (starts it if needed)."""

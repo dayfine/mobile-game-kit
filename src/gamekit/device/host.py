@@ -1,6 +1,6 @@
 """Sharing the Mac: when a bot may run, and one game at a time.
 
-The games are apps in one emulator instance, so they share its screen and only one can run at a time.
+The games are apps on one device, so they share its screen and only one can run at a time.
 """
 import fcntl
 import os
@@ -11,7 +11,8 @@ from pathlib import Path
 
 from ..settings import SETTINGS
 
-LOCK = Path.home() / ".cache/gamekit" / f"emulator-{SETTINGS.instance}.lock"
+NAME = re.sub(r"[^\w.-]", "_", SETTINGS.serial) or f"mumu-{SETTINGS.mumu_instance}"
+LOCK = Path.home() / ".cache/gamekit" / f"{NAME}.lock"
 HELD = "GAMEKIT_LOCK_HELD"  # set for the scripts of a run whose parent process holds the lock
 
 
@@ -71,7 +72,7 @@ def wait_for_good_moment(patience=SETTINGS.patience, say=lambda text: None):
 
 
 def take_lock():
-    """The emulator for this process until it ends, or None when another game's bot has it. Keep the result."""
+    """The device for this process until it ends, or None when another game's bot has it. Keep the result."""
     if os.environ.get(HELD):
         return True
     LOCK.parent.mkdir(parents=True, exist_ok=True)

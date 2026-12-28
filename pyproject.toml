@@ -1,14 +1,14 @@
 [project]
 name = "mobile-game-kit"
 version = "0.1.0"
-description = "Building blocks for bots that do the daily chores of mobile games in an Android emulator on a Mac"
+description = "Building blocks for bots that do the daily chores of mobile games, on an Android phone or an emulator, from a Mac"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.11"
 dependencies = []
 
 [project.optional-dependencies]
-emulator = [
+device = [
   "numpy",
   "opencv-python-headless",
   "pyobjc-framework-Vision; sys_platform == 'darwin'",
