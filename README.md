@@ -14,3 +14,20 @@ uv add "mobile-game-kit @ git+https://github.com/dayfine/mobile-game-kit"
 ```
 
 Pin a commit with `@<commit>` at the end of the address.
+
+## Reports
+
+A run writes one record per task, and `digest` turns them into a few lines: rare finds first, then what needs a person,
+then totals.
+
+```python
+from gamekit.report import discord
+from gamekit.report.digest import digest
+from gamekit.report.result import Result, load, record
+
+record(".", "mail", "done", Result("claimed", new=[{"name": "Blue corn", "rarity": "rare"}]))
+print(discord.send(digest("Coin Farm", load(".", "by-hand"))))
+```
+
+Discord is off until the webhook address is the first line of `~/.config/gamekit/discord-webhook`. It is a secret: keep
+it out of the repository. Reports need only Python's standard library.
