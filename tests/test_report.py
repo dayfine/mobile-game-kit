@@ -1,14 +1,16 @@
 """Run records, the digest, the settings file and the Discord sender. Nothing is sent."""
 import json
+from datetime import date
 import urllib.error
 import urllib.request
 
 import pytest
 
 from gamekit.report import discord
-from gamekit.report.card import card, pictures, run_card
+from gamekit.report.card import card, finder, pictures, run_card
 from gamekit.report.digest import digest
 from gamekit.report.result import RUN, Result, load, record, status
+from gamekit.report.stock import amount, by_account, weekly
 from gamekit.settings import Settings
 from gamekit.settings import load as load_settings
 
@@ -39,6 +41,22 @@ def test_digest(tmp_path, monkeypatch):
     assert [f["name"] for f in c["fields"]] == ["Rare pulls", "Needs a look", "Balances"] and c["fields"][2]["value"] == "gems 5 → 30"
     assert run_card("Game", load(tmp_path, "one"), pulls={"gems": (7, "pulls")})["fields"][2]["value"] == "gems 5 → 30 = 4 pulls"
     assert run_card("Game", [])["fields"][0]["name"] == "Needs a look"
+
+
+def test_finder(tmp_path):
+    (tmp_path / "c.json").write_text(json.dumps([{"name": "A", "portrait": "a1"}, {"name": "B", "portrait": "b1"}, {"name": "C"}]))
+    (tmp_path / "a1.jpg").touch()
+    find = finder(tmp_path / "c.json", tmp_path)
+    assert [find(n) for n in "ABCD"] == [tmp_path / "a1.jpg", None, None, None]
+
+
+def test_stock(tmp_path):
+    assert [amount(1240, 1000, 12, "packs"), amount(5, 5), amount(5)] == ["1,240 (+240) = 103 packs", "5", "5"]
+    assert by_account("gems", {"b": [{"gems": 9}], "a": [{"gems": 1}, {"gems": 7}], "c": [{"gems": None}]}, 3) == "a: 7 (+6) = 2 pulls\nb: 9 = 3 pulls"
+    says, asked, f = ["failed (http 500)", "sent", "sent"], [], tmp_path / "week"
+    post = lambda: asked.append(1) or says[len(asked) - 1]
+    days = [date(2026, 1, 5), date(2026, 1, 6), date(2026, 1, 11), date(2026, 1, 12)]  # Monday, Tuesday, Sunday, next Monday
+    assert [weekly(f, post, d) for d in days] == ["failed (http 500)", "sent", None, "sent"]
 
 
 def test_pictures(tmp_path):

@@ -2,6 +2,9 @@
 
 run_card() makes one from the records result.py keeps. A program with its own records calls card() with its own blocks.
 """
+import json
+from pathlib import Path
+
 from .digest import blocks, totals
 
 GREY = 0x99AAB5
@@ -20,6 +23,16 @@ def run_card(game, rows, color=GREY, pulls=None):
         return card(game, [("Needs a look", "the run did nothing, see routine.log")], color=color)
     done, change = totals(rows, pulls)
     return card(game, [(head, "\n".join(lines)) for head, lines in blocks(rows)] + [("Balances", "\n".join(change))], done, color)
+
+
+def finder(characters, folder):
+    """find(name) for pictures(): characters is a JSON list of {"name", "portrait"}, folder holds <portrait>.jpg."""
+    def find(name):  # the list is read at each call, since a run may add to it
+        for c in json.loads(Path(characters).read_text()):
+            if c["name"] == name and c.get("portrait"):
+                path = Path(folder) / f"{c['portrait']}.jpg"
+                return path if path.exists() else None
+    return find
 
 
 def pictures(rows, find):
