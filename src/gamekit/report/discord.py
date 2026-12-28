@@ -1,27 +1,19 @@
 """Post a run's digest to a Discord channel, if one is set up: `python -m gamekit.report.discord TEXT` posts a line by hand.
 
-The webhook URL is the first line of ~/.config/gamekit/discord-webhook (chmod 600), or of the file
-named by GAMEKIT_DISCORD_WEBHOOK_FILE. It is a secret: it is never printed or logged. No file means nothing is sent.
+The channel's webhook URL is the setting discord_webhook. Without it nothing is sent. It is never printed or logged.
 """
 import json
-import os
 import sys
 import urllib.error
 import urllib.request
-from pathlib import Path
+
+from ..settings import SETTINGS
 
 LIMIT = 1900  # Discord takes 2,000 characters
 
 
-def webhook():
-    path = Path(os.environ.get("GAMEKIT_DISCORD_WEBHOOK_FILE") or Path.home() / ".config/gamekit/discord-webhook")
-    url = (path.read_text().splitlines() or [""])[0].strip() if path.is_file() else ""
-    return url if url.startswith("https://") else ""
-
-
-def send(text, opener=urllib.request.urlopen):
+def send(text, url=SETTINGS.discord_webhook, opener=urllib.request.urlopen):
     """Returns "sent", "not set up" or "failed (why)"; never raises, and never says the URL."""
-    url = webhook()
     if not url:
         return "not set up"
     body = json.dumps({"content": text[:LIMIT], "allowed_mentions": {"parse": []}}).encode()

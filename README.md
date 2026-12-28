@@ -29,5 +29,12 @@ record(".", "mail", "done", Result("claimed", new=[{"name": "Blue corn", "rarity
 print(discord.send(digest("Coin Farm", load(".", "by-hand"))))
 ```
 
-Discord is off until the webhook address is the first line of `~/.config/gamekit/discord-webhook`. It is a secret: keep
-it out of the repository. Reports need only Python's standard library.
+Discord is off until the settings file `~/.config/gamekit/config.toml` holds the channel's webhook URL:
+
+```toml
+discord_webhook = "https://discord.com/api/webhooks/..."
+```
+
+Treat that URL like a password. Anyone who has it can post to the channel, though not read it. Keep it out of the
+repository, make the file private with `chmod 600`, and if it leaks, delete the webhook in Discord and make a new one.
+Reports need only Python's standard library.
