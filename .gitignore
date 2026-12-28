@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+.pytest_cache/
+dist/
+uv.lock
+# what a bot writes while it runs
+runs/
+frames/
+catalog/
+runs.jsonl
+state.json
+ledger.csv
+times.csv
+routine.log

@@ -1,0 +1,18 @@
+[project]
+name = "mobile-game-kit"
+version = "0.1.0"
+description = "Building blocks for bots that do the daily chores of mobile games in an Android emulator on a Mac"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = []
+
+[dependency-groups]
+dev = ["pytest"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/gamekit"]
