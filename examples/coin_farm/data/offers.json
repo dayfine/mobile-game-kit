@@ -1,0 +1,53 @@
+{
+ "checked": "2026-01-31",
+ "money": {
+  "unit": "gems",
+  "usd_per_unit": 0.01
+ },
+ "pull": {
+  "units": 100,
+  "items": {
+   "tickets": 1
+  }
+ },
+ "worth": {
+  "tickets": 100
+ },
+ "assumed": [],
+ "offers": [
+  {
+   "name": "Daily gift",
+   "page": "Shop",
+   "price": "free",
+   "items": {
+    "gems": 5
+   },
+   "limit": "daily",
+   "ends": "",
+   "note": ""
+  },
+  {
+   "name": "Starter pack",
+   "page": "Shop",
+   "price": "$0.99",
+   "items": {
+    "gems": 100,
+    "tickets": 2
+   },
+   "limit": "once",
+   "ends": "02-07",
+   "note": ""
+  },
+  {
+   "name": "Seed pack",
+   "page": "Shop",
+   "price": "300 gems",
+   "items": {
+    "seeds": 20
+   },
+   "limit": "weekly x2",
+   "ends": "",
+   "note": ""
+  }
+ ]
+}

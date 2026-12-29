@@ -1,0 +1,69 @@
+{
+ "title": "Coin Farm",
+ "wallet": {
+  "Gems": 50,
+  "Coins": 10
+ },
+ "intro": [
+  "A made-up game. The day starts at 00:00 UTC."
+ ],
+ "next": [
+  "Harvest every four hours.",
+  "Save gems for the corn banner."
+ ],
+ "events": [
+  {
+   "name": "Corn week",
+   "chars": [
+    "Blue corn"
+   ],
+   "cost": "free to play",
+   "ends": "02-07",
+   "note": "seven gifts"
+  }
+ ],
+ "traits": [
+  {
+   "key": "tier",
+   "label": "Tier",
+   "all": "All tiers",
+   "text": "Tier {x}"
+  },
+  {
+   "key": "soil",
+   "label": "Soil",
+   "all": "All soils"
+  }
+ ],
+ "rows": [
+  {
+   "part": "Free income",
+   "name": "Mail",
+   "where": "My farm > Mail",
+   "what": "Coins",
+   "when": "daily"
+  },
+  {
+   "part": "Free income",
+   "name": "Harvest",
+   "where": "My farm > Field",
+   "what": "Crops",
+   "when": "several times a day"
+  },
+  {
+   "part": "Offers",
+   "name": "Shop",
+   "where": "My farm > Shop",
+   "what": "Packs for gems or money",
+   "when": "any time"
+  },
+  {
+   "part": "Challenges",
+   "name": "Fair",
+   "where": "My farm > Fair",
+   "what": "Seeds",
+   "when": "weekly",
+   "locked": "farm level 5"
+  }
+ ]
+}

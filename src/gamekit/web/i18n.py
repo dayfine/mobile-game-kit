@@ -9,6 +9,7 @@ from functools import lru_cache
 from pathlib import Path
 
 LANGUAGES = ("en", "zh-TW")
+KIT = Path(__file__).resolve().parent  # the web page's own words; pass it before the game's folder
 PLACEHOLDER = {"n": r"[0-9][0-9,.]*", "x": r"(?![0-9][0-9,.]* ).+?"}  # by first letter; {x} never starts with a count
 
 

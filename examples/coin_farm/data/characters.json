@@ -1,0 +1,23 @@
+[
+ {
+  "name": "Blue corn",
+  "rarity": "rare",
+  "owned": false,
+  "tier": "1",
+  "soil": "clay"
+ },
+ {
+  "name": "Red bean",
+  "rarity": "common",
+  "owned": true,
+  "tier": "2",
+  "soil": "sand"
+ },
+ {
+  "name": "White rice",
+  "rarity": "common",
+  "owned": false,
+  "tier": "2",
+  "soil": "clay"
+ }
+]

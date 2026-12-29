@@ -1,0 +1,17 @@
+[
+ {
+  "id": "coin_farm",
+  "name": {
+   "en": "Coin Farm",
+   "zh-TW": "金幣農場"
+  },
+  "state": "runs once a day"
+ },
+ {
+  "id": "rice_town",
+  "name": {
+   "en": "Rice Town"
+  },
+  "state": "not started"
+ }
+]

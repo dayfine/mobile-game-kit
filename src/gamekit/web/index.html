@@ -1,0 +1,98 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Games</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f4f2,#17181a);--card:light-dark(#fff,#222428);--line:light-dark(#d9d9d4,#383b41);--dim:light-dark(#63666b,#9da1a8);--red:#c8323c;--green:light-dark(#1f7a4a,#5cc48d)}
+body{margin:0;background:var(--bg);font:15px/1.5 system-ui,"PingFang TC",sans-serif}header,main{max-width:1100px;margin:auto;padding:0 20px}
+main{padding-bottom:40px}h2{font-size:17px;margin:24px 0 8px}.dim{color:var(--dim)}ul{padding-left:18px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}button,select,input{font:inherit;color:inherit}
+#games{border-bottom:1px solid var(--line);padding-top:12px;gap:4px 18px}#games .lang{margin-left:auto;padding:4px 6px}
+#games button{background:none;border:0;border-bottom:3px solid transparent;padding:8px 2px;cursor:pointer;color:var(--dim)}
+#games button[aria-current]{color:inherit;border-color:var(--green);font-weight:600}
+#sections{margin:14px 0 4px}#sections button{background:none;border:1px solid var(--line);border-radius:6px;padding:4px 12px;cursor:pointer}
+#sections button[aria-current]{background:var(--card);border-color:var(--green);font-weight:600}
+#wallet{margin:14px 0 0;gap:4px 18px}#wallet b{font-variant-numeric:tabular-nums}#err{color:var(--red)}#err:empty{display:none}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;background:var(--card)}td,th{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--dim);font-weight:500;white-space:nowrap}td button,.undo button{padding:4px 10px;white-space:nowrap;cursor:pointer}.bar{margin:10px 0}input,select{padding:6px 8px}
+#chars{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
+.c{background:var(--card);border:2px solid var(--line);border-radius:8px;padding:0;overflow:hidden;cursor:pointer;text-align:left}
+.c i{display:block;aspect-ratio:4/5;background-size:800% 500%}.c img{width:100%;aspect-ratio:4/5;object-fit:cover;object-position:top;display:block}.c div{padding:6px 8px}.c small{display:block;color:var(--dim)}
+.c[data-w=want]{border-color:var(--green)}.c[data-w=must]{border-color:var(--red)}.c[data-w=skip]{opacity:.4}
+:focus-visible{outline:3px solid var(--green);outline-offset:1px}
+</style>
+<header><nav id="games" class="row"></nav><div id="wallet" class="row"></div><nav id="sections" class="row"></nav></header>
+<main><p id="err" role="alert"></p><div id="body"></div></main>
+<script>
+const COPY=''; // web/publish.py puts the day here: a read-only copy, with files in place of the server
+const $=i=>document.getElementById(i),NEXT={'':'want',want:'must',must:'skip',skip:''},LANGS={en:'English','zh-TW':'繁體中文'};
+let G=[],T={},R=null,game='',section='',asked=0;const pick={q:'',f:'',r:'',v:'',p:'',w:''};
+const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
+let lang=store.get('lang');if(!LANGS[lang])lang=/^zh/i.test(navigator.language)?'zh-TW':'en';
+const t=(s,v={})=>(T[s]??s).replace(/\{(\w+)\}/g,(m,k)=>v[k]??m);
+const el=(tag,x,c)=>{const e=document.createElement(tag);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
+const p=(x,c='dim')=>x?[el('p',x,c)]:[];
+const list=a=>(a||[]).join(lang==='en'?'; ':'；'),names=a=>(a||[]).join('、');
+function table(head,rows,empty='Nothing scanned yet'){const s=el('div',null,'scroll'),b=el('table'),h=b.createTHead().insertRow();s.append(b);head.forEach(x=>{const c=el('th',t(x));c.scope='col';h.append(c)});
+ const y=b.createTBody();rows.forEach(r=>{const tr=y.insertRow();r.forEach(x=>{const d=tr.insertCell();x instanceof Node?d.append(x):d.textContent=x??''})});
+ if(!rows.length){const d=y.insertRow().insertCell();d.colSpan=head.length;d.textContent=t(empty)}return s}
+function select(key,label,opts){const s=el('select');s.setAttribute('aria-label',t(label));opts.forEach(([v,x])=>{const o=el('option',x);o.value=v;s.append(o)});s.value=pick[key]??'';s.onchange=()=>{pick[key]=s.value;show()};return s}
+const bar=(...x)=>{const d=el('div',null,'row bar');d.append(...x);return d};
+
+const SECTIONS={
+ map:{title:'Where things are',has:r=>r.map,draw(r){const m=r.map,next=el('ol'),parts=[...new Set(m.rows.map(x=>x.part))],whens=[...new Set(m.rows.map(x=>x.when))];next.append(...m.next.map(x=>el('li',x)));
+  if(!parts.includes(pick.p))pick.p='';if(!whens.includes(pick.w))pick.w='';
+  return[...m.intro.flatMap(x=>p(x)),el('h2',t('Do next')),next,bar(select('p','Part',[['',t('All parts')],...parts.map(x=>[x,x])]),select('w','How often',[['',t('Any frequency')],...whens.map(x=>[x,x])])),
+   table(['Part','What','Where','Gives or costs','How often','Open'],m.rows.filter(x=>(!pick.p||x.part===pick.p)&&(!pick.w||x.when===pick.w)).map(x=>[x.part,x.name,x.where,x.what,x.when,x.locked||t('yes')]))]}},
+ buy:{title:'What to buy',has:r=>r.buy,draw(r){const b=r.buy;
+  const rows=(a,held)=>table(['','Pack','Cost','Why','Worth','Ends',held?'Left after':'Paid out',''],a.map((o,i)=>{const x=el('button',t('Bought'));x.setAttribute('aria-label',t('Mark {name} as bought',o));x.onclick=()=>post('bought',{key:o.key,on:true});
+   return[i+1,`${o.name} (${o.page})`,o.price+(o.daily?t(' a day'):''),list(o.why),t('{n}x its cost',{n:o.times}),o.ends,held?(o.enough?o.left:t('not enough left')):o.slow||t('at once'),COPY?'':x]}),'Nothing worth buying now');
+  const notes=el('ul');notes.append(...b.notes.map(n=>el('li',n)));
+  const undo=el('div',null,'row bar undo');undo.append(...b.bought.map(o=>{const x=el('button',t('Undo: {name} {price}',o));x.onclick=()=>post('bought',{key:o.key,on:false});return x}));
+  return[...p(t('Best first, from the shops as read on {day}. Each row assumes the rows above were bought. Buy in the game yourself, then press Bought here.'.replace(COPY?', then press Bought here':'\0',''),{day:r.checked})),...(b.notes.length?[notes]:[]),
+   el('h2',t('With what you hold')),rows(b.held,true),el('h2',t('With money')),rows(b.money,false),
+   ...p(b.skip.length?t('Looks good alone, not worth it after the packs above: ')+names(b.skip):''),
+   ...p(b.topup?t('Cheapest top-up now, if you want one anyway: {name} {price} ({page}), ${per100} per 100. {ends}',b.topup):''),...(COPY?[]:[undo])]}},
+ pulls:{title:'Pulls',has:r=>r.banners,draw:r=>[table(['Banner','Featured','Pulls if you spend it all','Average / worst','Ends','Advice','Or get them from'],r.banners.map(b=>[b.name,(names(b.featured)||t('not read'))+(b.tag?` (${b.tag})`:'')+(b.choose?t(', you choose the target'):''),b.affordable,(b.average??'?')+' / '+(b.worst??'?'),b.ends,b.verdict,list(b.cheaper)]))]},
+ events:{title:'Events',has:r=>r.events,draw:r=>[table(['Event','Characters','Cost','Ends','Notes','On my list'],r.events.map(e=>[e.name,names(e.chars),e.cost,e.ends,e.note,e.score>0?t('yes'):'']))]},
+ offers:{title:'Offers',has:r=>r.offers,draw(r){const codes=new Map(r.offers.map(o=>[o.code,o.verdict]));if(pick.v&&!codes.has(pick.v))pick.v='';
+  return[bar(select('v','Verdict',[['',t('All verdicts')],...codes])),table(['Offer','Where','Cost','Worth','Per pull','Verdict','Limit','Ends','First seen','Not counted, or assumed'],r.offers.filter(o=>!pick.v||o.code===pick.v).map(o=>[o.name,o.page,o.price,o.worth_usd==null?'':'$'+o.worth_usd,o.usd_per_pull?'$'+o.usd_per_pull:'',o.verdict,o.limit,o.ends,o.seen[0][0],list([...(o.unpriced||[]),...(o.assumed||[]).map(a=>t('{name} price assumed',{name:a})),o.slow,o.note].filter(Boolean))]))]}},
+ wanted:{title:'Wishlist',has:r=>r.chars&&Object.values(r.wishes||{}).some(l=>l!=='skip'),draw(r){const who=new Map(r.chars.map(c=>[c.name,c])),mine=Object.entries(r.wishes).filter(([,l])=>l!=='skip').map(([n,l])=>({...who.get(n),name:n,level:l})).sort((a,b)=>(a.level!=='must')-(b.level!=='must'));
+  const from=n=>[...(r.banners||[]).filter(b=>[...(b.featured||[]),...(b.pool||[])].includes(n)).map(b=>t('banner {name}',b)),...(!r.banners&&(r.featured||[]).includes(n)?[t('On a banner now')]:[]),
+   ...(r.offers||[]).filter(o=>!o.locked&&[...(o.chars||[]),...Object.values(o.box||{}).filter(Array.isArray).flat()].includes(n)).map(o=>`${o.name} ${o.price}`)];
+  const rows=a=>a.map(c=>[c.name+(c.name_en&&c.name_en!==c.name?` (${c.name_en})`:''),c.rarity,t(c.level),...(c.owned?[]:[list(from(c.name))])]),need=mine.filter(c=>!c.owned),got=mine.filter(c=>c.owned);need.sort((a,b)=>(a.level!=='must')-(b.level!=='must')||!from(a.name).length-!from(b.name).length);
+  return[el('h2',t('Still looking for ({n})',{n:need.length})),table(['Character','Rarity','Priority','Get them now from'],rows(need),'You have everyone on your list'),el('h2',t('Got from my list ({n})',{n:got.length})),table(['Character','Rarity','Priority'],rows(got),'None yet')]}},
+ chars:{title:'Characters',has:r=>r.chars,draw(r){const q=el('input');q.id='q';q.placeholder=t('Search name');q.setAttribute('aria-label',t('Search name'));q.value=pick.q;
+  const box=el('div');box.id='chars';const fill=()=>box.replaceChildren(...cards(r));q.oninput=()=>{pick.q=q.value;fill()};fill();
+  return[...(COPY?[]:p(t('Click to cycle: want (green), must have (red), skip (faded), clear.'))),bar(q,select('f','Filter',[['','Everyone'],['banner','On a banner now'],['missing','Not owned'],['wish','On my list']].map(([v,x])=>[v,t(x)])),select('r','Rarity',[['',t('All rarities')],...[...new Set(r.chars.map(c=>c.rarity).filter(Boolean))].map(x=>[x,x])]),...traits(r).map(d=>select('trait '+d.key,d.label,[['',d.all],...[...new Set(r.chars.map(c=>c[d.key]).filter(Boolean))].sort().map(x=>[x,shown(d,x)])]))),box]}},
+ routine:{title:'Routine',has:r=>r.routine,draw(r){const o=r.routine;return[...p(o.times.length?t('Runs by itself at {times}, when the Mac is idle.',{times:names(o.times)}):t('Not scheduled.')),
+  table(['Task','Last done','This game day'],o.tasks.map(k=>[k.task,k.last,k.stuck?t('stopped, needs a look'):k.today?t('done'):t('not yet')]))]}}};
+
+// what a game's characters are sorted by, such as a class or an element: the game names them, and "text" wraps a value ("Tier {x}")
+const traits=r=>(r.traits||[]).filter(d=>r.chars.some(c=>c[d.key])),shown=(d,x)=>d.text?d.text.replace('{x}',()=>x):x;
+function cards(r){const on=new Set([...(r.featured||[]),...(r.banners||[]).flatMap(b=>[...(b.featured||[]),...(b.pool||[])])]),known=new Map(r.chars.map(c=>[c.name,c]));
+ [...on,...(r.events||[]).flatMap(e=>e.chars||[]),...(r.offers||[]).flatMap(o=>o.chars||[]),...Object.keys(r.wishes)].forEach(n=>known.has(n)||known.set(n,{name:n}));
+ return[...known.values()].filter(c=>{const l=r.wishes[c.name];return!(pick.q.trim()&&![c.name,c.name_en,c.name_tw].some(x=>x?.toLowerCase().includes(pick.q.trim().toLowerCase()))||pick.r&&c.rarity!==pick.r||pick.f==='banner'&&!on.has(c.name)||pick.f==='missing'&&c.owned||pick.f==='wish'&&!l||traits(r).some(({key:k})=>pick['trait '+k]&&c[k]!==pick['trait '+k]))}).sort((a,b)=>!a.owned-!b.owned).map(c=>{
+  const l=r.wishes[c.name]||'',b=el(COPY?'div':'button',null,'c');b.dataset.w=l;b.dataset.name=c.name;if(!COPY)b.setAttribute('aria-label',c.name+', '+t(l||'no choice'));
+  if(COPY){const n=(r.pics||[]).indexOf(c.portrait);if(n>=0){const i=el('i'),k=n%40;i.style.backgroundImage=`url(${game}-${(n-k)/40}.jpg)`;i.style.backgroundPosition=`${k%8/7*100}% ${(k>>3)/4*100}%`;b.append(i)}}
+  else if(c.portrait){const i=el('img');i.loading='lazy';i.alt='';i.src=`/portrait/${game}/${c.portrait}.jpg`;b.append(i)}
+  const d=el('div',c.name);if(c.name_en&&c.name_en!==c.name)d.append(el('small',c.name_en));const has=traits(r).filter(k=>c[k.key]).map(k=>shown(k,c[k.key]));if(has.length)d.append(el('small',has.join(' · ')));d.append(el('small',[c.rarity,c.owned&&t('owned'),l&&t(l)].filter(Boolean).join(' · ')||'\u00a0'));b.append(d);if(!COPY)b.onclick=()=>post('wish',{name:c.name,level:NEXT[l]},c.name);return b})}
+
+const say=x=>{$('err').textContent=x?t(x):''};
+function go(g,s){const h='#'+g+(s?'-'+s:'');location.hash===h?route():location.hash=h}
+function tabs(box,rows,now,click){box.replaceChildren(...rows.map(([id,x])=>{const b=el('button',x);if(id===now)b.setAttribute('aria-current','page');b.onclick=()=>click(id);return b}))}
+function show(){const me=G.find(g=>g.id===game);document.title=(me?me.name+' · ':'')+t('Games');document.documentElement.lang=lang==='en'?'en':'zh-Hant-TW';
+ tabs($('games'),G.map(g=>[g.id,g.name]),game,g=>go(g));$('games').setAttribute('aria-label',t('Games'));$('sections').setAttribute('aria-label',t('Sections'));
+ const s=el('select',null,'lang');s.setAttribute('aria-label','Language / 語言');Object.entries(LANGS).forEach(([v,x])=>{const o=el('option',x);o.value=v;s.append(o)});s.value=lang;s.onchange=()=>{lang=s.value;store.set('lang',lang);start()};$('games').append(s);
+ if(!me)return;
+ if(!me.ready||!R){$('wallet').replaceChildren();$('sections').replaceChildren();$('body').replaceChildren(...(me.ready?[]:[el('h2',me.name),...p(me.state),...p(t('Its sections appear here once its menus are mapped.'))]));return}
+ const has=Object.entries(SECTIONS).filter(([,x])=>x.has(R));if(!has.some(([k])=>k===section))section=has[0]?.[0]||'';
+ $('wallet').replaceChildren(...(R.wallet||[]).map(([k,n])=>{const x=el('span',k+' ');x.append(el('b',n.toLocaleString()));return x}),el('span',COPY?t('copy made {day}',{day:COPY}):t('as of the last scan'),'dim'));
+ tabs($('sections'),has.map(([k,x])=>[k,t(x.title)]),section,k=>go(game,k));$('body').replaceChildren(...(section?SECTIONS[section].draw(R):[]))}
+async function load(){const n=++asked;R=null;show();const me=G.find(g=>g.id===game);if(!me?.ready)return say('');
+ try{const r=await fetch(COPY?`data/${game}.${lang}.json`:`/api/report/${game}?lang=${lang}`);if(!r.ok)throw 0;const d=await r.json();if(n!==asked)return;R=d;say('');show()}catch{if(n===asked)say('Could not load the data. Is the web app running?')}}
+async function post(what,data,focus){const g=game,n=++asked;try{const r=await fetch(`/api/${what}/${g}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,lang})});if(!r.ok)throw 0;const d=await r.json();if(n!==asked)return;R=d;say('');show();
+ if(focus)[...document.querySelectorAll('.c')].find(c=>c.dataset.name===focus)?.focus({preventScroll:true})}catch{if(n===asked)say('Not saved. Is the web app running?')}}
+function route(){const[g,s]=location.hash.slice(1).split(/[-/]/),was=game;game=G.some(x=>x.id===g)?g:G.some(x=>x.id===store.get('game'))?store.get('game'):G[0].id;section=s||'';store.set('game',game);
+ if(was!==game){Object.keys(pick).forEach(k=>pick[k]='');load()}else show()}
+async function start(){try{const d=await(await fetch(COPY?`data/games.${lang}.json`:'/api/games?lang='+lang)).json();G=d.games;T=d.text;game='';route()}catch{say('Could not load the data. Is the web app running?')}}
+addEventListener('hashchange',route);start();
+</script></html>
