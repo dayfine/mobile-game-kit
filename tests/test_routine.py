@@ -41,7 +41,7 @@ def test_main_stops_only_what_it_started(tmp_path, monkeypatch):
     monkeypatch.setattr("sys.argv", ["run", "--now"])
     monkeypatch.setattr(routine.host, "take_lock", lambda: True)
     monkeypatch.setattr(routine.target, "device", lambda package: Game())
-    monkeypatch.setattr(routine.discord, "send", lambda text: "not set up")
+    monkeypatch.setattr(routine.discord, "send", lambda text, pictures: "not set up")
     monkeypatch.setenv(routine.result.RUN, "x")  # main() sets it; this puts it back afterwards
     for ours, want in ((True, ["game", "device"]), (False, ["game"])):
         did.clear()

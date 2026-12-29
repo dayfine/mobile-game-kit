@@ -17,17 +17,25 @@ Pin a commit with `@<commit>` at the end of the address.
 
 ## Reports
 
-A run writes one record per task, and `digest` turns them into a few lines: rare finds first, then what needs a person,
-then totals.
+A run writes one record per task. `run_card` turns them into a Discord card, and `digest` into a few lines of text: rare
+finds first, then what needs a person, then totals.
 
 ```python
 from gamekit.report import discord
-from gamekit.report.digest import digest
+from gamekit.report.card import run_card
 from gamekit.report.result import Result, load, record
 
 record(".", "mail", "done", Result("claimed", new=[{"name": "Blue corn", "rarity": "rare"}]))
-print(discord.send(digest("Coin Farm", load(".", "by-hand"))))
+print(discord.send(run_card("Coin Farm", load(".", "by-hand"), color=0xF1C40F)))
 ```
+
+Several games can share one channel: each card is posted under its game's name, in its game's colour. A program that keeps
+its own records builds its card with `card(title, [(heading, text), ...], footer, color)`.
+
+`run_card(..., pulls={"gems": (300, "pulls")})` also says how many pulls a balance pays for, and
+`discord.send(card, pictures=pictures(rows, find))` shows the characters a run got; `find` turns a name into a picture's path,
+and `finder` makes one from a character list. `report.stock` writes balances per account with what changed, for a card
+posted once a week.
 
 Discord is off until the settings file `~/.config/gamekit/config.toml` holds the channel's webhook URL:
 
