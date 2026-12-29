@@ -54,8 +54,8 @@ These need the `device` extra (`mobile-game-kit[device]`) and macOS.
 | Module | What it does |
 | --- | --- |
 | `device.target` | the device from the settings, phone or emulator; the rest of the kit does not know which |
-| `device.adb` | screenshots, taps and swipes, starting and stopping a game |
-| `device.phone`, `device.mumu` | getting that kind of device ready, and closing it if the run opened it |
+| `device.adb` | screenshots, taps, swipes and Back, starting and stopping a game; a smaller screen can stand in for a bigger one |
+| `device.phone`, `device.mumu` | getting that kind of device ready, and closing it if the run opened it; every MuMu instance's state |
 | `device.host` | is this a good moment to run (Mac idle, load, memory), and one bot at a time |
 | `device.guard` | hands off as soon as a person uses the game |
 | `screen.ocr` | the text on screen with its positions, through Apple's Vision |
