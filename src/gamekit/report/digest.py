@@ -9,6 +9,7 @@ def blocks(rows):
         out.append((title, [f"{c['name']} ({c['rarity']})" for c in got]))
     bad = [r for r in last_tries(rows) if r["state"] in ("failed", "refused", "stopped")]
     out.append(("Needs a look", [f"{r['task']} {r['state']}: {r['text'][:80]}" for r in bad]))
+    out.append(("Stopped early", [f"{r['text']} ({r['task']})" for r in rows if r["state"] == "yielded"]))
     return [b for b in out if b[1]]
 
 
@@ -24,7 +25,7 @@ def totals(rows, pulls=None):
         if k in (pulls or {}):
             cost, word = pulls[k]
             change[i] += f" = {v // cost} {word}"
-    last = last_tries(rows)
+    last = [r for r in last_tries(rows) if r["state"] != "yielded"]
     return f"{sum(r['state'] == 'done' for r in last)} of {len(last)} tasks done in {sum(r['seconds'] for r in rows) / 60:.0f} min", change
 
 

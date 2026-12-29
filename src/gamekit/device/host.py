@@ -1,4 +1,4 @@
-"""Sharing the Mac: when a bot may run, and one game at a time.
+"""Sharing the Mac: when a bot may run, one game at a time, and hands off while a person holds the device.
 
 The games are apps on one device, so they share its screen and only one can run at a time.
 """
@@ -6,6 +6,7 @@ import fcntl
 import os
 import re
 import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -13,6 +14,7 @@ from ..settings import SETTINGS
 
 NAME = re.sub(r"[^\w.-]", "_", SETTINGS.serial) or f"mumu-{SETTINGS.mumu_instance}"
 LOCK = Path.home() / ".cache/gamekit" / f"{NAME}.lock"
+HOLD = LOCK.with_suffix(".hold")  # while this file is there, no bot touches the device
 HELD = "GAMEKIT_LOCK_HELD"  # set for the scripts of a run whose parent process holds the lock
 
 
@@ -41,8 +43,24 @@ def busy():
     return None
 
 
+def held():
+    return HOLD.exists()
+
+
+def hold():
+    """Keep bots off the device until release(). A running one stops at its next tap and leaves the game open."""
+    HOLD.parent.mkdir(parents=True, exist_ok=True)
+    HOLD.write_text(time.strftime("%Y-%m-%d %H:%M:%S\n"))
+
+
+def release():
+    HOLD.unlink(missing_ok=True)
+
+
 def not_now(idle=SETTINGS.idle):
     """Why this is a bad moment to run, or None."""
+    if held():
+        return "the device is on hold"
     if idle_seconds() < idle:
         return "the Mac is in use"
     other = busy()
@@ -84,5 +102,9 @@ def take_lock():
     return f
 
 
-if __name__ == "__main__":  # python -m gamekit.device.host: may a bot run now?
+if __name__ == "__main__":  # python -m gamekit.device.host [hold | release]; then: may a bot run now?
+    if sys.argv[1:] not in ([], ["hold"], ["release"]):
+        sys.exit("usage: python -m gamekit.device.host [hold | release]")
+    if sys.argv[1:]:
+        {"hold": hold, "release": release}[sys.argv[1]]()
     print(not_now() or "ok to run")

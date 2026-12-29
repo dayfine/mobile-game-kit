@@ -57,6 +57,7 @@ These need the `device` extra (`mobile-game-kit[device]`) and macOS.
 | `device.adb` | screenshots, taps and swipes, starting and stopping a game |
 | `device.phone`, `device.mumu` | getting that kind of device ready, and closing it if the run opened it |
 | `device.host` | is this a good moment to run (Mac idle, load, memory), and one bot at a time |
+| `device.guard` | hands off as soon as a person uses the game |
 | `screen.ocr` | the text on screen with its positions, through Apple's Vision |
 | `screen.cues` | a dimmed page, the button a tutorial highlights, shapes of a colour |
 | `screen.dots` | red dots and N tags that say something is new |
@@ -65,6 +66,16 @@ For a phone, put its serial in the settings file (`serial = "..."`, from `adb de
 a serial the kit uses MuMu. Another emulator needs one class with `serial`, `start` and `stop`. The paths of `adb` and MuMu
 and the limits for a good moment are settings too; see [settings.py](src/gamekit/settings.py).
 `python -m gamekit.device.host` says whether a bot may run now.
+
+A run waits for an idle Mac, and it stops when you come back: click, scroll or type in MuMu's window and the bot makes no
+further tap. The run ends there and leaves the game and the emulator open for you. Using other windows does not disturb it.
+The next scheduled run plays again once the Mac is idle. To keep bots away for longer, or from a phone, whose screen the Mac
+cannot watch, put the device on hold:
+
+```bash
+python -m gamekit.device.host hold      # a running bot stops at its next tap; no run starts
+python -m gamekit.device.host release
+```
 
 ## A game
 

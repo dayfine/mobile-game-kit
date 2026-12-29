@@ -4,12 +4,14 @@ A target has `serial()` for adb, `start()`, which makes it ready and says whethe
 """
 from ..settings import SETTINGS
 from .adb import Device
+from .guard import Guard
 from .mumu import MuMu
 from .phone import Phone
 
 TARGET = Phone(SETTINGS.serial) if SETTINGS.serial else MuMu(SETTINGS.mumu_app, SETTINGS.mumu_instance)
+GUARD = Guard(TARGET)
 
 
 def device(package):
     """The game with this package name, on the device from the settings."""
-    return Device(package, TARGET.serial())
+    return Device(package, TARGET.serial(), GUARD)

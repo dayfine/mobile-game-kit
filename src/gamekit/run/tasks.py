@@ -2,7 +2,7 @@
 
 A game registers its tasks with `TASKS, task = tasks.registry()` and calls main(Bot, TASKS, timezone of its day).
 What succeeded is remembered in the game's state.json. A refused tap quarantines its task until someone looks at it;
-premium currency going down stops the whole run.
+premium currency going down stops the whole run, and so does a person who starts using the game.
 """
 import argparse
 import csv
@@ -12,6 +12,7 @@ import time
 import traceback
 from datetime import datetime, timedelta, timezone
 
+from ..device.guard import TakenOver
 from ..play.bot import Refused, Spent
 from ..report import result as report
 
@@ -47,6 +48,13 @@ def note_time(here, task, seconds, result):
 
 
 def main(Bot, tasks, offset, argv=None):
+    try:
+        run(Bot, tasks, offset, argv)
+    except TakenOver as e:
+        sys.exit(f"STOP: {e}")
+
+
+def run(Bot, tasks, offset, argv):
     ap = argparse.ArgumentParser()
     ap.add_argument("--all", action="store_true")
     ap.add_argument("--list", action="store_true")
@@ -78,6 +86,9 @@ def main(Bot, tasks, offset, argv=None):
             state["blocked"] = {**state.get("blocked", {}), n: str(e)}
             save()
             sys.exit(f"STOP {n}: {e}")
+        except TakenOver as e:
+            report.record(b.HERE, n, "yielded", str(e), time.time() - began, None, b.log_dir.name)
+            raise
         except Refused as e:
             b.see()
             t = b.find(b.CANCEL)

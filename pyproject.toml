@@ -11,6 +11,7 @@ dependencies = []
 device = [
   "numpy",
   "opencv-python-headless",
+  "pyobjc-framework-Quartz; sys_platform == 'darwin'",
   "pyobjc-framework-Vision; sys_platform == 'darwin'",
 ]
 

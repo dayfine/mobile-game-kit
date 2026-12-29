@@ -2,6 +2,8 @@
 import time
 from datetime import datetime
 
+import pytest
+
 from gamekit.run import routine
 from gamekit.run.routine import Routine
 from gamekit.run.times import summary
@@ -12,6 +14,14 @@ def test_summary():
             dict(time="2026-12-27 21:05:00", task="mail", seconds="9"), dict(time="2026-12-01 21:00:00", task="mail", seconds="999")]
     out = summary(rows, now=datetime(2026, 12, 27, 22))
     assert out[0] == ("gear", 200, 2, 200, 300) and out[1] == ("mail", 4.5, 1, 9, 9), out
+
+
+@pytest.fixture(autouse=True)
+def nobody_here(monkeypatch):
+    class Guard:
+        def start(self): pass
+        def __call__(self): pass
+    monkeypatch.setattr(routine.target, "GUARD", Guard())
 
 
 def test_step(tmp_path):

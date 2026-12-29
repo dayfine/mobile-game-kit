@@ -8,15 +8,19 @@ import numpy as np
 from ..settings import SETTINGS
 
 ADB = SETTINGS.adb_path()
+ACTS = ("input", "monkey", "am")  # shell commands that do something on the device; the rest only look
 
 
 class Device:
-    def __init__(self, package, serial):
-        self.package, self.serial = package, serial
+    def __init__(self, package, serial, guard=lambda: None):
+        """guard: called before everything that acts on the device; raises when a person has taken over (see guard.py)."""
+        self.package, self.serial, self.guard = package, serial, guard
         if ":" in serial:  # an address: an emulator, or a phone over the network
             subprocess.run([ADB, "connect", serial], capture_output=True, timeout=15)
 
     def _adb(self, *args):
+        if args[0] == "shell" and args[1].startswith(ACTS):
+            self.guard()
         r = subprocess.run([ADB, "-s", self.serial, *args], capture_output=True, timeout=20)
         if r.returncode:
             raise RuntimeError(f"adb {args}: {r.stderr.decode(errors='replace').strip()}")
