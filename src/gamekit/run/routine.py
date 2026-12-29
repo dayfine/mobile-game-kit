@@ -11,6 +11,7 @@ from datetime import datetime
 from pathlib import Path
 
 from ..device import host, target
+from ..device.guard import TakenOver
 from ..report import discord, result
 from ..report.card import GREY, pictures, run_card
 from ..report.digest import digest
@@ -33,6 +34,7 @@ class Routine:
         """Run one of the game's scripts and log what it printed (last: only its last line).
 
         False: it stopped itself for safety. None: it ran out of time, so the game is on an unknown page."""
+        target.GUARD()
         p = subprocess.Popen([sys.executable, *cmd], cwd=self.here, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                              env={**os.environ, host.HELD: "1", "PYTHONUNBUFFERED": "1"})
         late = threading.Event()
@@ -53,6 +55,7 @@ class Routine:
                 p.kill()
         if last and lines:
             self.log(f"{name}: {lines[-1][:200]}")
+        target.GUARD()  # a script that someone interrupted has ended; the run must not go on, nor close the game
         if late.is_set():
             self.log(f"{name}: timed out")
             result.record(self.here, name, "failed", "timed out", timeout)
@@ -60,9 +63,12 @@ class Routine:
         return not any(l.startswith("STOP") for l in lines)
 
     def close_game(self, started):
-        """Always close the game; stop the device too if this run started it."""
+        """Close the game, and the device too if this run started it; leave both to a person who took over."""
         try:
+            target.GUARD()
             target.device(self.package).stop()
+        except TakenOver as e:
+            return self.log(f"left open: {e}")
         except Exception as e:
             self.log(f"could not close the game ({type(e).__name__}: {e})")
         if started:
@@ -87,9 +93,9 @@ class Routine:
         ap.add_argument("--now", action="store_true", help="do not wait for a good moment")
         ap.add_argument("--all", action="store_true", help="every task, also those already done today")
         a = ap.parse_args()
-        why = None if a.now else host.wait_for_good_moment(say=self.log)
+        why = (host.held() and "the device is on hold") if a.now else host.wait_for_good_moment(say=self.log)
         if why:
-            return self.log(f"skipped: {why}, for an hour")
+            return self.log(f"skipped: {why}")
         lock = host.take_lock()
         if not lock:
             return self.log("skipped: another game's run is active")
@@ -97,7 +103,12 @@ class Routine:
         os.environ[result.RUN] = run  # every step's tasks are recorded under it
         try:
             started = target.TARGET.start()
+            target.GUARD.start()
             play(a)
+        except TakenOver as e:
+            self.log(f"stopped: {e}")
+            if not any(r["state"] == "yielded" for r in result.load(self.here, run)):  # between two tasks
+                result.record(self.here, "between tasks", "yielded", str(e))
         except Exception as e:
             self.log(f"stopped: device or game not reachable ({type(e).__name__}: {e})")
         finally:

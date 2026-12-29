@@ -23,6 +23,11 @@ class MuMu:
         m = re.search(r'"state"\s*:\s*"(\w+)"', self.tool("info"))
         return m and m[1]
 
+    def pid(self):
+        """The process whose window shows this instance."""
+        m = re.search(r'"pid"\s*:\s*(\d+)', self.tool("info"))
+        return int(m[1]) if m else None
+
     def start(self):
         """Boot the instance; True if this call started it (then stop it afterwards)."""
         if self.state() == "running":

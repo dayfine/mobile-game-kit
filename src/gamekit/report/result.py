@@ -27,7 +27,7 @@ def status(text):
 
 
 def record(here, task, state, text, seconds=0, holdings=None, shots=None, before=None):
-    """holdings, before: balances after and before the task. state: done, waiting, failed, refused (a tap was blocked) or stopped (premium currency went down)."""
+    """holdings, before: balances after and before the task. state: done, waiting, failed, refused (a tap was blocked), yielded (a person took over) or stopped (premium currency went down)."""
     row = dict(run=os.environ.get(RUN) or "by-hand", time=time.strftime("%Y-%m-%d %H:%M:%S"), task=task, state=state,
                text=str(text), seconds=round(seconds), facts=getattr(text, "facts", {}), before=before, holdings=holdings, shots=shots)
     with (Path(here) / "runs.jsonl").open("a") as f:

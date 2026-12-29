@@ -46,6 +46,7 @@ class Hand:
 
     def __init__(self, device):
         self.shell = device.open_shell()
+        self.guard = device.guard    # this shell goes past the device's own check
         self.at = None               # where the finger is, None when lifted
         self.since = 0
 
@@ -54,10 +55,12 @@ class Hand:
         self.shell.stdin.flush()
 
     def down(self, x, y):
+        self.guard()
         self._send("DOWN", x, y)
         self.at, self.since = (x, y), time.time()
 
     def move(self, x, y):
+        self.guard()
         self._send("MOVE", x, y)
         self.at = (x, y)
 
