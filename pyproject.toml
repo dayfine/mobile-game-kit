@@ -12,6 +12,7 @@ device = [
   "numpy",
   "opencv-python-headless",
   "pyobjc-framework-Vision; sys_platform == 'darwin'",
+  "pyyaml",
 ]
 
 [dependency-groups]

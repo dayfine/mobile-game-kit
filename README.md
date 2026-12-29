@@ -58,6 +58,7 @@ These need the `device` extra (`mobile-game-kit[device]`) and macOS.
 | `device.phone`, `device.mumu` | getting that kind of device ready, and closing it if the run opened it |
 | `device.host` | is this a good moment to run (Mac idle, load, memory), and one bot at a time |
 | `screen.ocr` | the text on screen with its positions, through Apple's Vision |
+| `screen.match` | small pictures on the screen, such as an icon without text, by name and per language |
 | `screen.cues` | a dimmed page, the button a tutorial highlights, shapes of a colour |
 | `screen.dots` | red dots and N tags that say something is new |
 
