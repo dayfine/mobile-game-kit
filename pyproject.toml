@@ -15,6 +15,7 @@ device = [
   "pyobjc-framework-Vision; sys_platform == 'darwin'",
   "pyyaml",
 ]
+web = ["pillow"]
 
 [dependency-groups]
 dev = ["pytest"]

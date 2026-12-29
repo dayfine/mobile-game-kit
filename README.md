@@ -103,3 +103,18 @@ items are worth in `data/offers.json`; [offers.py](src/gamekit/web/offers.py) sh
 
 `web.i18n` translates finished English text from a game's `zh-TW.json`, and `web.wishes` keeps the player's list of wanted
 characters. All three need only the standard library.
+
+## Web app
+
+```bash
+python -m gamekit.web.app examples      # then open http://127.0.0.1:8765
+```
+
+One page for all your games, on this Mac only: a tab per game, in English or Traditional Chinese, with what is where, offers,
+events, a wishlist and the characters you own. The folder holds a `games.json` and one folder per game, whose `page.py` says
+what to show. For most games that is one line, `gamemap.page(folder)`, and the rest is data: see
+[examples/coin_farm](examples/coin_farm), [gamemap.py](src/gamekit/web/gamemap.py) for the files, and
+[app.py](src/gamekit/web/app.py) for games that work out more themselves.
+
+`python -m gamekit.web.publish FOLDER OUT` writes a read-only copy as plain files, to look at from a phone (needs the `web`
+extra). It shows what you own and want, so put it somewhere private.
