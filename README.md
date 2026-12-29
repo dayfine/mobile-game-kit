@@ -93,3 +93,13 @@ main screen, its balances and its tasks; the kit does the rest:
 - `play.scout` and `play.watch`: record a game's pages, by following routes or by watching a person play.
 
 The guard only knows the words a game gives it and only sees text it can read, so watch a new task's first runs.
+
+## Offers and words
+
+`web.offers` prices what a game's shop sells against its premium currency: each pack gets a verdict, its worth in dollars and
+its price per pull, and what it cannot price is listed instead of guessed. The game writes down the packs and what its
+items are worth in `data/offers.json`; [offers.py](src/gamekit/web/offers.py) shows the format.
+`python -m gamekit.web.offers FOLDER` prints the list, best first. It is arithmetic, not advice to spend.
+
+`web.i18n` translates finished English text from a game's `zh-TW.json`, and `web.wishes` keeps the player's list of wanted
+characters. All three need only the standard library.
