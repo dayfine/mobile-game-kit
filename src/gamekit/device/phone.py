@@ -12,7 +12,7 @@ class Phone:
     def start(self):
         """Wake the phone. It is never "started" by us, so the run leaves it on. Unlocking it stays with its owner."""
         d = Device("", self._serial)
-        if d.shell("getprop sys.boot_completed").strip() != "1":
+        if not d.booted():
             raise RuntimeError("the phone is still starting")
         d.shell("input keyevent KEYCODE_WAKEUP")
         if d.shell("dumpsys window | grep -m1 -E 'mDreamingLockscreen=true|isKeyguardShowing=true' || true").strip():

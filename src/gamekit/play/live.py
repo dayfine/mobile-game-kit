@@ -46,12 +46,13 @@ class Hand:
 
     def __init__(self, device):
         self.shell = device.open_shell()
-        self.guard = device.guard    # this shell goes past the device's own check
+        self.guard, self.pixel = device.guard, device.pixel    # this shell goes past both
         self.at = None               # where the finger is, None when lifted
         self.since = 0
 
     def _send(self, kind, x, y):
-        self.shell.stdin.write(f"input motionevent {kind} {int(x)} {int(y)}\n".encode())
+        x, y = self.pixel(x, y)
+        self.shell.stdin.write(f"input motionevent {kind} {x} {y}\n".encode())
         self.shell.stdin.flush()
 
     def down(self, x, y):
